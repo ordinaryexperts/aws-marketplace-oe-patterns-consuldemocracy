@@ -1,5 +1,11 @@
 # Unreleased
 
+* Upgrade Consul Democracy 2.5.1 -> 2.6.1 (security fixes GHSA-2pw4-qvrc-x3x6 and GHSA-mm75-58x9-2hxg; Rails 8.0, Ruby 3.4, Node.js 22)
+* Run `bin/rake consul:execute_release_tasks` after migrations and seeds on every boot, so an existing stack moved to a new AMI gets upstream's per-release upgrade steps (2.6.0 adds `votes:remove_duplicate_votes`); all the tasks are idempotent
+* The AMI build now fails if the installer's `roles/rails/tasks/main.yml` changes enough to misalign the line-number cut used to build `rails_boot`, so the error shows at build time instead of first boot
+* Upgrade oe-patterns-cdk-common 4.5.2 -> 4.7.0: Aurora PostgreSQL 15.13 -> 15.19 (15.13 reaches end of standard support 2026-12-31). The stack update upgrades the cluster in place; the database is offline for a few minutes, so run it in a maintenance window.
+* devenv 2.8.3 -> 2.8.7
+* Bump versioned AMI parameter to `AsgAmiIdv210`
 # 2.0.1
 
 * Upgrade Consul Democracy to 2.5.1 (from 2.5.0) - dependency-only patch release (gem/npm bumps), no Ruby/Node/Rails version changes

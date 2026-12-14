@@ -36,7 +36,7 @@ else:
 # Prod AMI for marketplace submissions: ami-033b419e656735ccb
 AMI_ID="ami-0ccc6a5f6e79a6544"
 AMI_NAME="ordinary-experts-patterns-consuldemocracy-2.0.1-20260717-0737"
-NEXT_RELEASE_PREFIX = "v201"
+NEXT_RELEASE_PREFIX = "v210"
 generated_ami_ids = {
     "af-south-1": "ami-XXXXXXXXXXXXXXXXX",
     "ap-east-1": "ami-XXXXXXXXXXXXXXXXX",
