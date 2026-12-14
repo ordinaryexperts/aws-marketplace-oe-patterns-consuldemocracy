@@ -1,7 +1,7 @@
 SCRIPT_VERSION=1.10.3
 SCRIPT_PREINSTALL=ubuntu_2204_2404_preinstall.sh
 SCRIPT_POSTINSTALL=ubuntu_2204_2404_postinstall.sh
-CONSUL_DEMOCRACY_VERSION=2.5.1
+CONSUL_DEMOCRACY_VERSION=2.6.1
 
 # preinstall steps
 curl -O "https://raw.githubusercontent.com/ordinaryexperts/aws-marketplace-utilities/$SCRIPT_VERSION/packer_provisioning_scripts/$SCRIPT_PREINSTALL"
@@ -193,6 +193,26 @@ apt-get install -y nginx
 
 cp -r roles/rails roles/rails_boot
 sed -i '2,87d' roles/rails_boot/tasks/main.yml
+# the line-number cut above must leave the migrate task first; fail the
+# build (not first boot) if an installer change shifts it
+sed -n '2p' roles/rails_boot/tasks/main.yml | grep -qx -- '- name: Create Database' || { echo "rails_boot cut misaligned"; exit 1; }
+# run upstream's per-release upgrade tasks (settings renames/additions,
+# cache clear, data fixes) after migrations on every boot; all are
+# idempotent, and a new AMI on an existing stack needs them
+python3 - <<'PY'
+p = "roles/rails_boot/tasks/main.yml"
+s = open(p).read()
+anchor = "- name: Precompile assets\n"
+assert s.count(anchor) == 1, "Precompile assets task not found"
+task = '''- name: Execute release tasks
+  shell: "{{ rvm_command }} && bin/rake consul:execute_release_tasks RAILS_ENV={{ env }} EXECJS_RUNTIME=Disabled"
+  args:
+    chdir: "{{ release_dir }}"
+    executable: /bin/bash
+
+'''
+open(p, "w").write(s.replace(anchor, task + anchor))
+PY
 cat <<EOF > /root/installer/aws_boot.yml
 ---
 - name: Set up web server
