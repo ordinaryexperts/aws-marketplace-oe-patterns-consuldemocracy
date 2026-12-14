@@ -68,7 +68,7 @@ delivery_option:
 
     - Route 53 hosted zone for DNS
     - ACM certificate for HTTPS
-  architecture_diagram_url: "https://ordinary-experts-aws-marketplace-pattern-artifacts.s3.amazonaws.com/consuldemocracy/2.0.0/diagram.png"
+  architecture_diagram_url: "https://ordinary-experts-aws-marketplace-pattern-artifacts.s3.amazonaws.com/consuldemocracy/2.1.0/diagram.png"
 
 # Used by scripts/marketplace_rebrand.py (utilities 1.9.4+) to submit an
 # UpdateInformation change set rebranding the live AWS Marketplace product
