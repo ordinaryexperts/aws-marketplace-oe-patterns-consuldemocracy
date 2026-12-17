@@ -2,6 +2,8 @@
 
 # 2.1.0
 
+* Base image is now Debian 13 (trixie) instead of Ubuntu 24.04: Debian provides free security updates for the full package set
+* The default SSH user is now `admin` (was `ubuntu`)
 * Upgrade Consul Democracy 2.5.1 -> 2.6.1 (security fixes GHSA-2pw4-qvrc-x3x6 and GHSA-mm75-58x9-2hxg; Rails 8.0, Ruby 3.4, Node.js 22)
 * Run `bin/rake consul:execute_release_tasks` after migrations and seeds on every boot, so an existing stack moved to a new AMI gets upstream's per-release upgrade steps (2.6.0 adds `votes:remove_duplicate_votes`); all the tasks are idempotent
 * The AMI build now fails if the installer's `roles/rails/tasks/main.yml` changes enough to misalign the line-number cut used to build `rails_boot`, so the error shows at build time instead of first boot

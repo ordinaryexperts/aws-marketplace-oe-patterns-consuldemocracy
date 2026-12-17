@@ -1,13 +1,21 @@
-SCRIPT_VERSION=1.10.3
-SCRIPT_PREINSTALL=ubuntu_2204_2404_preinstall.sh
-SCRIPT_POSTINSTALL=ubuntu_2204_2404_postinstall.sh
+#!/bin/bash
+set -euxo pipefail
+
+# aws-marketplace-utilities commit (feature/debian-13); a SHA because raw.githubusercontent.com
+# caches branch URLs. Task 7 repins this to the 1.11.0 release tag.
+SCRIPT_VERSION=b4a52a6188a0e2cfdc87ff29c292e976a543d468
+SCRIPT_PREINSTALL=debian_13_preinstall.sh
+SCRIPT_POSTINSTALL=debian_13_postinstall.sh
 CONSUL_DEMOCRACY_VERSION=2.6.1
 
+# apt-get calls below run without a terminal; never stop for a debconf prompt
+export DEBIAN_FRONTEND=noninteractive
+
 # preinstall steps
-curl -O "https://raw.githubusercontent.com/ordinaryexperts/aws-marketplace-utilities/$SCRIPT_VERSION/packer_provisioning_scripts/$SCRIPT_PREINSTALL"
-chmod +x $SCRIPT_PREINSTALL
+curl -fO "https://raw.githubusercontent.com/ordinaryexperts/aws-marketplace-utilities/$SCRIPT_VERSION/packer_provisioning_scripts/$SCRIPT_PREINSTALL"
+chmod +x "$SCRIPT_PREINSTALL"
 ./$SCRIPT_PREINSTALL --install-efs-utils
-rm $SCRIPT_PREINSTALL
+rm "$SCRIPT_PREINSTALL"
 
 # aws cloudwatch
 cat <<EOF > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
@@ -142,9 +150,11 @@ cat <<EOF > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
 EOF
 
 # Start Consul setup
+install -d -m 700 /root/.ssh
 ssh-keygen -b 2048 -t rsa -f /root/.ssh/id_rsa -q -N ""
-apt-get -y install libpq-dev
-python3 -m pip install ansible psycopg2 --break-system-packages
+# Debian's ansible (ansible-core 2.19), as the installer's own Debian CI uses
+apt-get -y install ansible python3-psycopg2
+ansible --version
 git clone https://github.com/consuldemocracy/installer /root/installer
 cd /root/installer
 git checkout $CONSUL_DEMOCRACY_VERSION
@@ -178,6 +188,8 @@ cat <<EOF > /root/installer/aws_ami.yml
     - memcached
     - timezone
 EOF
+# Never set CI=true for these playbooks or for aws_boot.yml at first boot: on trixie the
+# installer's puma role only runs when CI is not "true" (roles/puma/tasks/main.yml:25).
 ansible-playbook -v aws_ami.yml --connection=local -i hosts -e 'rvm1_gpg_key_servers=["hkp://keys.openpgp.org"]' -e ssh_public_key_path=/root/.ssh/id_rsa.pub -e ansible_ssh_private_key_file=/root/.ssh/id_rsa || exit 1
 echo "gem 'aws-sdk-s3', '~> 1.144'" >> /home/deploy/consul/current/Gemfile_custom
 ansible-playbook -v aws_ami.yml --connection=local -i hosts -e 'rvm1_gpg_key_servers=["hkp://keys.openpgp.org"]' -e ssh_public_key_path=/root/.ssh/id_rsa.pub -e ansible_ssh_private_key_file=/root/.ssh/id_rsa || exit 1
@@ -186,7 +198,8 @@ rm -rf /root/.ssh
 rm -rf /home/deploy/consul/current/log/*
 
 # https://medium.com/@igkuz/managing-unicorn-puma-with-systemd-93e95f75d1ae
-echo "export XDG_RUNTIME_DIR=/run/user/`id -u`" >> /home/deploy/.profile
+# single quotes: expand `id -u` when deploy logs in, not here as root
+echo 'export XDG_RUNTIME_DIR=/run/user/$(id -u)' >> /home/deploy/.profile
 loginctl enable-linger deploy
 
 apt-get install -y nginx
@@ -234,7 +247,7 @@ cat <<EOF > /root/installer/aws_boot.yml
     - puma
 EOF
 
-python3 -m pip install boto3 --break-system-packages
+apt-get -y install python3-boto3
 cat <<EOF > /root/check-secrets.py
 #!/usr/bin/env python3
 
@@ -283,7 +296,7 @@ cd -
 # End Consul setup
 
 # post install steps
-curl -O "https://raw.githubusercontent.com/ordinaryexperts/aws-marketplace-utilities/$SCRIPT_VERSION/packer_provisioning_scripts/$SCRIPT_POSTINSTALL"
+curl -fO "https://raw.githubusercontent.com/ordinaryexperts/aws-marketplace-utilities/$SCRIPT_VERSION/packer_provisioning_scripts/$SCRIPT_POSTINSTALL"
 chmod +x "$SCRIPT_POSTINSTALL"
 ./"$SCRIPT_POSTINSTALL"
-rm $SCRIPT_POSTINSTALL
+rm "$SCRIPT_POSTINSTALL"

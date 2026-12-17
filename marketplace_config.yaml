@@ -26,9 +26,9 @@ template_pattern: "consuldemocracy"
 include_standalone_ami: false
 
 # AMI / OS metadata
-operating_system: "UBUNTU"
-operating_system_version: "24.04"
-username: "ubuntu"
+operating_system: "DEBIAN"
+operating_system_version: "13"
+username: "admin"
 recommended_instance_type: "t3.xlarge"
 
 usage_instructions: >-
@@ -81,7 +81,7 @@ product_info:
   short_description: >-
     Consul Democracy on AWS by FOSSonCloud is a custom AMI + open-source AWS
     CloudFormation template that provisions a production-ready, AWS
-    infrastructure solution for deploying Consul Democracy v2.5.0.
+    infrastructure solution for deploying Consul Democracy v2.6.1.
   long_description: |
     Consul Democracy on AWS by FOSSonCloud is an open-source AWS
     CloudFormation template that offers an easy-to-install AWS infrastructure
@@ -111,7 +111,7 @@ product_info:
     login for the Consul Democracy instance and is not shared with any third
     party.
   highlights:
-    - "Production-ready Consul Democracy v2.5.0 site, with search, email, and caching"
+    - "Production-ready Consul Democracy v2.6.1 site, with search, email, and caching"
     - "Integrated with AWS Certificate Manager for HTTPS support"
     - "Logs in CloudWatch Logs, Remote access via Session Manager"
   categories:
