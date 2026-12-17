@@ -161,6 +161,8 @@ git checkout $CONSUL_DEMOCRACY_VERSION
 printf "[servers]\nlocalhost ansible_user=root\n" > /root/installer/hosts
 rm /root/installer/hosts.example
 cp -r roles/rails roles/rails_ami
+# the cut is tied to the installer version: line 34 must start the first task we drop
+sed -n '34p' roles/rails_ami/tasks/main.yml | grep -qx -- '- name: Copy secrets configuration to shared folder' || { echo "rails_ami cut misaligned"; exit 1; }
 sed -i '33,$d' roles/rails_ami/tasks/main.yml
 cat <<EOF > /root/installer/aws_ami.yml
 ---

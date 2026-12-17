@@ -64,7 +64,7 @@ User data (`cdk/consuldemocracy/user_data.sh`) pulls DB and instance credentials
 Follow `aws-marketplace-utilities/UPGRADE.md` end-to-end. Pattern-specific notes for Consul Democracy:
 
 - **Phase 1.1** — the upstream version is `CONSUL_DEMOCRACY_VERSION=` in `packer/debian_13_appinstall.sh` (the dashboard reads it via `mp_foss_version_var`).
-- **Phase 1.2** — upstream releases: `gh release list --repo consuldemocracy/consuldemocracy`. The repo also publishes its own ansible installer at `consul/installer` — check whether that needs a matching update.
+- **Phase 1.2** — upstream releases: `gh release list --repo consuldemocracy/consuldemocracy`. The repo also publishes its own ansible installer at `consuldemocracy/installer` — check whether that needs a matching update.
 - **Phase 2.3.1** — bump `NEXT_RELEASE_PREFIX` in `consuldemocracy_stack.py` (CFN parameter `AsgAmiIdvXYZ`) and the matching `--parameters AsgAmiIdvXYZ=` line in the `Makefile` `deploy` target.
 - **Phase 8** — companion module: `../terraform-aws-marketplace-oe-patterns-consuldemocracy`.
 
