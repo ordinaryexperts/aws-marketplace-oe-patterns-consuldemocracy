@@ -9,7 +9,7 @@ deploy: build
 	--parameters AdminEmail=dylan@ordinaryexperts.com \
 	--parameters AlbCertificateArn=arn:aws:acm:us-east-1:992593896645:certificate/943928d7-bfce-469c-b1bf-11561024580e \
 	--parameters AlbIngressCidr=0.0.0.0/0 \
-	--parameters AsgAmiIdv201=ami-0ccc6a5f6e79a6544 \
+	--parameters AsgAmiIdv210=ami-00574b9efe60d1bc4 \
 	--parameters AsgReprovisionString=20260717.1 \
 	--parameters DnsHostname=consuldemocracy-${USER}.dev.patterns.ordinaryexperts.com \
 	--parameters DnsRoute53HostedZoneName=dev.patterns.ordinaryexperts.com \
