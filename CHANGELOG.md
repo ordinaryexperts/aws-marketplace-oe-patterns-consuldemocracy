@@ -1,5 +1,7 @@
 # Unreleased
 
+* Security: the Rails credential files were world-readable (0644). `shared/config/database.yml`, `shared/config/secrets.yml` and `current/config/storage.yml` under `/home/deploy/consul` are now `root:wheel` 0640 (readable by the `deploy` user that runs Puma, delayed_job and rake), and `current/db/seeds.rb`, which holds the initial admin password, is now 0640. The credential files under `/opt/oe/patterns/` (database and instance secrets) are now root-only (0600, directory 0700). Existing stacks get the fix when the update replaces the instance
+
 # 2.1.0
 
 * Base image is now Debian 13 (trixie) instead of Ubuntu 24.04: Debian provides free security updates for the full package set
