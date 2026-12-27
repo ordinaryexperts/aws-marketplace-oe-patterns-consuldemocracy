@@ -14,7 +14,7 @@ Infrastructure deployed: VPC, Aurora PostgreSQL, S3 assets bucket, SES (Easy DKI
 
 ## Status
 
-Active (per `patterns-dashboard/patterns.yml`). Release 2.1.0 ships Consul Democracy 2.6.1 on Debian 13.
+Active (per `patterns-dashboard/patterns.yml`). Release 2.1.1 ships Consul Democracy 2.6.1 on Debian 13.
 
 ## Common Commands
 
