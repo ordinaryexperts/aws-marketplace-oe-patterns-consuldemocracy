@@ -30,8 +30,8 @@ else:
     except:
         template_version = "CICD"
 
-AMI_ID="ami-08c56c7e73b8e522f" # ordinary-experts-patterns-consuldemocracy-2.1.0-20261217-0338
-NEXT_RELEASE_PREFIX = "v210"
+AMI_ID="ami-0360ebe952604c980" # ordinary-experts-patterns-consuldemocracy-2.1.1-20261227-0612 (prod AMI)
+NEXT_RELEASE_PREFIX = "v211"
 
 class ConsuldemocracyStack(Stack):
 

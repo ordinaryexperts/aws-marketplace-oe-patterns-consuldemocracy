@@ -9,7 +9,11 @@ systemctl start amazon-cloudwatch-agent
 # reprovision if access key is rotated
 # access key serial: ${SesInstanceUserAccessKeySerial}
 
+# /opt/oe/patterns/*.json hold the database and instance credentials and only
+# root reads them (here, at boot): create files root-only by default
+umask 077
 mkdir -p /opt/oe/patterns
+chmod 700 /opt/oe/patterns
 
 # secretsmanager
 SECRET_ARN="${DbSecretArn}"
@@ -25,6 +29,7 @@ aws ssm get-parameter \
 
 DB_PASSWORD=$(cat /opt/oe/patterns/secret.json | jq -r .password)
 DB_USERNAME=$(cat /opt/oe/patterns/secret.json | jq -r .username)
+umask 022
 
 mkdir -p /etc/letsencrypt/live/${Hostname}
 openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
@@ -36,6 +41,7 @@ openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048
 
 /root/check-secrets.py ${AWS::Region} ${InstanceSecretName}
 
+umask 077
 aws ssm get-parameter \
     --name "/aws/reference/secretsmanager/${InstanceSecretName}" \
     --with-decryption \
@@ -47,7 +53,13 @@ SECRET_ACCESS_KEY=$(cat /opt/oe/patterns/instance.json | jq -r .secret_access_ke
 SMTP_PASSWORD=$(cat /opt/oe/patterns/instance.json | jq -r .smtp_password)
 SECRET_KEY_BASE=$(cat /opt/oe/patterns/instance.json | jq -r .secret_key_base)
 ADMIN_PASSWORD=$(cat /opt/oe/patterns/instance.json | jq -r .admin_password)
+chmod 600 /opt/oe/patterns/*
 
+# database.yml, secrets.yml and storage.yml hold the database password,
+# secret_key_base, SMTP and S3 credentials. Rails (puma, delayed_job, rake)
+# runs as deploy, whose group is wheel (installer group_vars/all): create each
+# file root:wheel 0640 before writing any secret into it
+install -m 0640 -o root -g wheel /dev/null /home/deploy/consul/shared/config/database.yml
 cat <<EOF > /home/deploy/consul/shared/config/database.yml
 default: &default
   adapter: postgresql
@@ -62,6 +74,7 @@ production:
   <<: *default
   database: consul_production
 EOF
+install -m 0640 -o root -g wheel /dev/null /home/deploy/consul/shared/config/secrets.yml
 cat <<EOF > /home/deploy/consul/shared/config/secrets.yml
 aps: &maps
   map_tiles_provider: "//{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -135,6 +148,7 @@ production:
 EOF
 
 rm /home/deploy/consul/current/config/storage.yml
+install -m 0640 -o root -g wheel /dev/null /home/deploy/consul/current/config/storage.yml
 cat <<EOF > /home/deploy/consul/current/config/storage.yml
 local:
   service: TenantDisk
@@ -147,6 +161,7 @@ s3:
   region: ${AWS::Region}
   bucket: ${AssetsBucketName}
 EOF
+umask 022
 cat <<EOF > /home/deploy/consul/current/config/environments/custom/production.rb
 Rails.application.configure do
   # Store uploaded files on s3
@@ -167,6 +182,8 @@ else
 fi
 sed -i "s/12345678/$ADMIN_PASSWORD/g" /home/deploy/consul/current/db/seeds.rb
 sed -i "s/admin@consul.dev/$ADMIN_EMAIL/g" /home/deploy/consul/current/db/seeds.rb
+# seeds.rb now holds the initial admin password; only deploy (db:seed) reads it
+chmod 0640 /home/deploy/consul/current/db/seeds.rb
 ansible-playbook -v aws_boot.yml --connection=local -i hosts
 
 sed -i "/client_max_body_size/a\  location /elb-check { access_log off; return 200 'ok'; add_header Content-Type text/plain; }" /etc/nginx/sites-enabled/default
