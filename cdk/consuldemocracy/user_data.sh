@@ -1,5 +1,15 @@
 #!/bin/bash
 
+# fail MSG: signal CloudFormation FAILURE and stop instead of running a broken instance
+fail() { echo "ERROR: $1"; cfn-signal --exit-code 1 --stack ${AWS::StackName} --resource Asg --region ${AWS::Region}; exit 1; }
+# need_keys FILE KEY...: fail unless the JSON in FILE has a value for each KEY (a failed
+# fetch leaves FILE empty, and jq -r turns a missing key into "null")
+need_keys() {
+    local f=$1; shift
+    jq -e '. as $o | all($ARGS.positional[]; (($o[.] // "") | tostring) != "")' "$f" --args "$@" >/dev/null \
+        || fail "$f has no value for one of: $*"
+}
+
 # aws cloudwatch
 sed -i 's/ASG_APP_LOG_GROUP_PLACEHOLDER/${AsgAppLogGroup}/g' /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
 sed -i 's/ASG_SYSTEM_LOG_GROUP_PLACEHOLDER/${AsgSystemLogGroup}/g' /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
@@ -26,6 +36,7 @@ aws ssm get-parameter \
     --with-decryption \
     --query Parameter.Value \
 | jq -r . > /opt/oe/patterns/secret.json
+need_keys /opt/oe/patterns/secret.json username password
 
 DB_PASSWORD=$(cat /opt/oe/patterns/secret.json | jq -r .password)
 DB_USERNAME=$(cat /opt/oe/patterns/secret.json | jq -r .username)
@@ -39,7 +50,7 @@ openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
 cp /root/installer/roles/letsencrypt/templates/options-ssl-nginx.conf /etc/letsencrypt/options-ssl-nginx.conf
 openssl dhparam -out /etc/letsencrypt/ssl-dhparams.pem 2048
 
-/root/check-secrets.py ${AWS::Region} ${InstanceSecretName}
+/root/check-secrets.py ${AWS::Region} ${InstanceSecretName} || fail "check-secrets.py could not generate the instance secrets"
 
 umask 077
 aws ssm get-parameter \
@@ -47,6 +58,8 @@ aws ssm get-parameter \
     --with-decryption \
     --query Parameter.Value \
 | jq -r . > /opt/oe/patterns/instance.json
+need_keys /opt/oe/patterns/instance.json access_key_id secret_access_key smtp_password \
+    secret_key_base admin_password
 
 ACCESS_KEY_ID=$(cat /opt/oe/patterns/instance.json | jq -r .access_key_id)
 SECRET_ACCESS_KEY=$(cat /opt/oe/patterns/instance.json | jq -r .secret_access_key)
@@ -184,7 +197,9 @@ sed -i "s/12345678/$ADMIN_PASSWORD/g" /home/deploy/consul/current/db/seeds.rb
 sed -i "s/admin@consul.dev/$ADMIN_EMAIL/g" /home/deploy/consul/current/db/seeds.rb
 # seeds.rb now holds the initial admin password; only deploy (db:seed) reads it
 chmod 0640 /home/deploy/consul/current/db/seeds.rb
-ansible-playbook -v aws_boot.yml --connection=local -i hosts
+# migrations, seeds, release tasks and puma: ansible stops at the first failed
+# task, so a failure means the app was not (fully) set up
+ansible-playbook -v aws_boot.yml --connection=local -i hosts || fail "aws_boot.yml failed"
 
 sed -i "/client_max_body_size/a\  location /elb-check { access_log off; return 200 'ok'; add_header Content-Type text/plain; }" /etc/nginx/sites-enabled/default
 service nginx restart
